@@ -69,6 +69,12 @@ services:
       AGENTFLOW_BOT_WORKERS_ENABLED: ${AGENTFLOW_BOT_WORKERS_ENABLED:-true}
       AGENTFLOW_BOT_BODY_RETENTION_DAYS: ${AGENTFLOW_BOT_BODY_RETENTION_DAYS:-90}
       AGENTFLOW_BOT_RECORD_RETENTION_DAYS: ${AGENTFLOW_BOT_RECORD_RETENTION_DAYS:-180}
+      # Organization RBAC (DingTalk), off by default. The two endpoint variables
+      # exist for a corporate proxy or the local mock (scripts/mock-dingtalk.mjs);
+      # empty falls back to the official addresses.
+      AGENTFLOW_RBAC_ENABLED: ${AGENTFLOW_RBAC_ENABLED:-false}
+      AGENTFLOW_RBAC_DINGTALK_API_BASE: ${AGENTFLOW_RBAC_DINGTALK_API_BASE:-}
+      AGENTFLOW_RBAC_DINGTALK_TOKEN_URL: ${AGENTFLOW_RBAC_DINGTALK_TOKEN_URL:-}
       AGENTFLOW_ASSISTANT_SESSION_DIR: /data/assistant
       AGENTFLOW_CONVERSATION_DIR: ${LOOPFORGE_DATA_DIR}/conversations
       # On the Compose network, workspaces reach the callback relay by service name.

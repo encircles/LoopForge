@@ -27,6 +27,10 @@ const flag = (name, fallback) => {
   return at >= 0 && args[at + 1] ? args[at + 1] : fallback;
 };
 const port = Number(flag('--port', process.env.MOCK_PORT || 18091));
+// Bind 0.0.0.0 when the platform runs in a compose container: it reaches the
+// host through host.docker.internal, which lands on the host's gateway
+// address, not on 127.0.0.1.
+const host = flag('--host', process.env.MOCK_HOST || '127.0.0.1');
 const delay = Number(process.env.MOCK_DELAY_MS || 0);
 
 // 示例组织：id 1 为根部门。members 是 [userid, 姓名] 列表。
@@ -170,7 +174,7 @@ const server = http.createServer(async (req, res) => {
   reply(res, null, 404, `未知接口 ${url.pathname}`);
 });
 
-server.listen(port, '127.0.0.1', () => {
+server.listen(port, host, () => {
   const {address, port} = server.address();
   console.log(`mock-dingtalk listening on ${address}:${port}`);
   console.log(`departments: ${departments.size}, members: ${[...departments.values()].reduce((sum, d) => sum + d.members.length, 0)}`);

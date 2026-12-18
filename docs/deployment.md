@@ -301,6 +301,8 @@ Turning it on never removes access: the existing owner, member and open-project 
 3. As a platform administrator open **Platform → Organization & roles → Sync** (平台管理 → 组织与权限 → 同步设置). Enter the AppKey and AppSecret and start a sync.
 4. Bind platform accounts for the unmatched people under **Organization** (组织架构), attach projects to departments under **Projects** (项目范围), then create roles under **Roles** (角色). Nobody gains access before the first role exists.
 
+For local testing without DingTalk credentials, `node scripts/mock-dingtalk.mjs` serves a fictional organization on `127.0.0.1:18091` (any AppKey/AppSecret work; `--host 0.0.0.0` exposes it to a compose container through `host.docker.internal`, and `MOCK_HIDE_DEPTS=<id>` makes departments disappear on the next sync to exercise deactivation).
+
 See `docs/proposals/org-rbac.md` for the permission model. A role that grants platform administration is equivalent to the existing platform administrator.
 
 ## Accounts
