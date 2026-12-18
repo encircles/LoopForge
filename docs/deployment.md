@@ -303,7 +303,7 @@ Turning it on never removes access: the existing owner, member and open-project 
 
 For local testing without DingTalk credentials, `node scripts/mock-dingtalk.mjs` serves a fictional organization on `127.0.0.1:18091` (any AppKey/AppSecret work; `--host 0.0.0.0` exposes it to a compose container through `host.docker.internal`, and `MOCK_HIDE_DEPTS=<id>` makes departments disappear on the next sync to exercise deactivation).
 
-See `docs/proposals/org-rbac.md` for the permission model, and `docs/rbac-user-guide.md` (Chinese) for the administrator and end-user walkthrough. A role that grants platform administration is equivalent to the existing platform administrator.
+See `docs/proposals/org-rbac.md` for the permission model, and `docs/rbac-user-guide.md` (Chinese) for the administrator and end-user walkthrough. A role that grants platform administration is equivalent to the existing platform administrator. Before a company rollout, work through the go-live security checklist in that guide (§9): it covers auditing pre-existing manual project members and platform admins, verifying the DingTalk identity matching on a real tenant, and the boundaries RBAC does not cover (access audit trail, infrastructure-level access).
 
 ## Accounts
 
