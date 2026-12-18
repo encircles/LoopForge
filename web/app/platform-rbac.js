@@ -32,7 +32,28 @@ const RBAC_MATCH_MODES=[
   {id:'login_name',zh:'按登录名（钉钉 userid 与平台登录名相同）',en:'By login name (the DingTalk userid equals the platform login)'},
   {id:'staff_id',zh:'按工号（钉钉 userid 与平台账号的工号相同）',en:'By staff id (the DingTalk userid equals the staff id)'},
 ];
-const RBAC_ICON_SEARCH='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
+const RBAC_ICON_SEARCH='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
+// 分区与指标用的 16px 线性图标，和平台其余部分的 SVG 图标同一风格。
+const RBAC_ICONS={
+  sync:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
+  org:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  roles:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+  projects:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+  folder:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  userCheck:'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><path d="m17 11 2 2 4-4"/></svg>',
+  userWarn:'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><path d="M17 11l4 4M21 11l-4 4"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+  building:'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8h.01M15 8h.01M9 12h.01M15 12h.01M9 16h.01M15 16h.01"/></svg>',
+  permAdmin:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+  permWrite:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  permRead:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
+};
+// 每个权限的展示图标，权限选择卡片和角色卡片共用。
+const RBAC_PERMISSION_ICONS={
+  'platform.admin':RBAC_ICONS.permAdmin,
+  'project.write':RBAC_ICONS.permWrite,
+  'project.read':RBAC_ICONS.permRead,
+};
 const rbacUI={section:'source',state:null,org:null,roles:null,projects:null,editingRole:null,editingProject:null,unmatched:null,unmatchedQuery:'',timer:null};
 
 // 开关没打开，或者平台没开登录时，整个分区只显示这一段说明。
@@ -55,7 +76,7 @@ function rbacNoticeHTML(state){
 function rbacSectionsHTML(active){
   return `<div class="rbac-sections" role="tablist" aria-label="${lfT('组织与权限分区','Organization & roles sections')}">${RBAC_SECTIONS.map(section=>{
     const on=section.id===active;
-    return `<button type="button" role="tab" data-rbac-section="${section.id}" aria-selected="${on}" class="rbac-section${on?' is-active':''}">${lfT(section.zh,section.en)}</button>`;
+    return `<button type="button" role="tab" data-rbac-section="${section.id}" aria-selected="${on}" class="rbac-section${on?' is-active':''}">${RBAC_ICONS[section.id]||''}<span>${lfT(section.zh,section.en)}</span></button>`;
   }).join('')}</div>`;
 }
 
@@ -149,6 +170,19 @@ function rbacSyncStatusHTML(source){
   return `<span class="rbac-sync-status" data-rbac-status>${lines.join('')}</span>`;
 }
 
+// 来源页顶部的四张指标卡：已匹配 / 未匹配 / 部门 / 角色。
+function rbacMetricsHTML(state){
+  const counts=(state&&state.counts)||{};
+  const last=((state&&state.source)||{}).lastCounts||{};
+  const tile=(tone,icon,value,label)=>`<div class="rbac-metric"><span class="rbac-metric-icon is-${tone}">${icon}</span><span class="rbac-metric-num"><b>${Number(value)||0}</b><small>${label}</small></span></div>`;
+  return `<div class="rbac-metrics">`
+    +tile('success',RBAC_ICONS.userCheck,last.matched,lfT('已匹配成员','Matched members'))
+    +tile('warn',RBAC_ICONS.userWarn,last.unmatched,lfT('未匹配成员','Unmatched members'))
+    +tile('info',RBAC_ICONS.building,counts.activeDepartments,lfT('启用部门','Active departments'))
+    +tile('accent',RBAC_ICONS.shield,counts.roles,lfT('角色','Roles'))
+    +`</div>`;
+}
+
 // 同步来源表单，参数是 state 接口返回的 source。AppSecret 永远不回填；
 // AppKey 只知道末四位，所以输入框也留空。
 function rbacSourceHTML(source){
@@ -190,12 +224,14 @@ function rbacSourceHTML(source){
 
 function rbacOrgHTML(org){
   const departments=rbacFlattenDepartments((org&&org.departments)||[]);
+  const memberTotal=departments.reduce((sum,d)=>sum+(Number(d.memberCount)||0),0);
   const rows=departments.map(d=>{
     const inactive=d.active===false;
     return `<div class="rbac-tree-row${inactive?' is-inactive':''}" role="listitem" style="padding-left:${8+d.depth*18}px">`+
+      `<span class="rbac-tree-glyph">${RBAC_ICONS.folder}</span>`+
       `<span class="rbac-tree-name">${escapeHTML(d.name)}</span>`+
       (inactive?`<span class="hui-badge" data-size="sm" data-tone="muted">${lfT('已停用','Inactive')}</span>`:'')+
-      `<span class="rbac-muted">${Number(d.memberCount)||0} ${lfT('人','members')}</span></div>`;
+      `<span class="rbac-tree-count">${Number(d.memberCount)||0} ${lfT('人','members')}</span></div>`;
   }).join('');
   return `
     <section class="platform-admin-main-card" id="rbacOrgCard">
@@ -204,6 +240,7 @@ function rbacOrgHTML(org){
           <h2>${lfT('组织架构','Organization')}</h2>
           <p>${lfT('组织架构由钉钉同步，只读：部门和人员的增减请在钉钉里操作，下一次同步后生效。标为「已停用」的部门在这次同步里没有再出现，不再参与权限计算。','The organization is synced from DingTalk and is read-only: change departments and people in DingTalk and they follow at the next sync. Departments marked inactive were missing from the last sync and no longer take part in permissions.')}</p>
         </div>
+        <span class="platform-admin-count-pill">${lfT('已匹配','Matched')} ${memberTotal} ${lfT('人','members')} · ${departments.length} ${lfT('个部门','departments')}</span>
       </div>
       <div class="rbac-tree" role="list">${rows||`<p class="rbac-muted">${lfT('还没有同步过组织架构，请先在「同步设置」里完成一次同步。','No organization has been synced yet. Finish a sync under “Sync” first.')}</p>`}</div>
       <div class="rbac-unmatched" data-rbac-unmatched>${rbacUnmatchedHTML(rbacUI.unmatched)}</div>
@@ -219,20 +256,27 @@ function rbacUnmatchedHTML(unmatched){
   if(!items.length){
     return head+`<p class="rbac-muted">${rbacUI.unmatchedQuery?lfT('没有符合搜索条件的成员。','No member matches the search.'):lfT('同步到的成员都已对应到平台账号。','Every synced member maps to a platform account.')}</p>`;
   }
-  return head+`<ul class="rbac-unmatched-list">${items.map(item=>`<li class="rbac-unmatched-row">
-      <span class="rbac-unmatched-name">${escapeHTML(item.name||item.externalUserId)}</span>
-      <code>${escapeHTML(item.externalUserId)}</code>
-      <span class="rbac-muted">${(item.departments||[]).map(d=>escapeHTML(d.path||d.name)).join('、')}</span>
+  return head+`<ul class="rbac-unmatched-list">${items.map(item=>{
+    const name=item.name||item.externalUserId;
+    const initial=(name.trim().charAt(0)||'?').toUpperCase();
+    return `<li class="rbac-unmatched-row">
+      <span class="rbac-avatar">${escapeHTML(initial)}</span>
+      <span class="rbac-who"><span class="rbac-unmatched-name">${escapeHTML(name)}</span><code>${escapeHTML(item.externalUserId)}</code></span>
+      <span class="rbac-unmatched-path">${(item.departments||[]).map(d=>escapeHTML(d.path||d.name)).join('、')}</span>
       <button type="button" class="button ghost small" data-rbac-bind="${escapeHTML(item.externalUserId)}">${lfT('绑定账号','Bind account')}</button>
-    </li>`).join('')}</ul>`+
+    </li>`;
+  }).join('')}</ul>`+
     (total>items.length?`<p class="rbac-muted">${lfT('这里只显示前','Showing the first')} ${items.length} ${lfT('人，共','of')} ${total} ${lfT('人，请用搜索缩小范围。','; narrow it down with the search.')}</p>`:'');
 }
 
 function rbacRoleCardHTML(role){
-  const permissions=rbacPermissionLabels(role.permissions);
-  const users=(role.users||[]).map(u=>escapeHTML(u.chineseName?`${u.loginName}(${u.chineseName})`:u.loginName));
-  const departments=(role.departments||[]).map(d=>escapeHTML(d.path||d.name)+(d.active===false?` · ${lfT('已停用','inactive')}`:''));
-  const chip=value=>`<span class="rbac-chip">${value}</span>`;
+  const toneOf={'platform.admin':'error','project.write':'info','project.read':'success'};
+  const permissions=(role.permissions||[]).map(id=>{
+    const entry=RBAC_PERMISSIONS.find(p=>p.id===id);
+    return `<span class="hui-badge" data-tone="${toneOf[id]||'muted'}">${RBAC_PERMISSION_ICONS[id]||''} ${lfT(entry?entry.zh:id,entry?entry.en:id)}</span>`;
+  });
+  const users=(role.users||[]).map(u=>`<span class="rbac-chip">${escapeHTML(u.chineseName?`${u.loginName}(${u.chineseName})`:u.loginName)}</span>`);
+  const departments=(role.departments||[]).map(d=>`<span class="rbac-chip">${escapeHTML(d.path||d.name)}${d.active===false?` · ${lfT('已停用','inactive')}`:''}</span>`);
   return `<article class="rbac-card" data-rbac-role="${escapeHTML(role.id)}">
     <div class="rbac-card-head">
       <b>${escapeHTML(role.name)}</b>
@@ -244,10 +288,10 @@ function rbacRoleCardHTML(role){
     </div>
     ${role.description?`<p>${escapeHTML(role.description)}</p>`:''}
     <dl class="rbac-facts">
-      <dt>${lfT('权限','Permissions')}</dt><dd>${permissions.map(chip).join('')||'—'}</dd>
+      <dt>${lfT('权限','Permissions')}</dt><dd>${permissions.join('')||'—'}</dd>
       <dt>${lfT('数据范围','Data scope')}</dt><dd>${rbacScopeLabel(role.dataScope)}</dd>
-      <dt>${lfT('分配给部门','Departments')}</dt><dd>${departments.map(chip).join('')||'—'}</dd>
-      <dt>${lfT('指定成员','Members')}</dt><dd>${users.join('、')||'—'}</dd>
+      <dt>${lfT('分配给部门','Departments')}</dt><dd>${departments.join('')||'—'}</dd>
+      <dt>${lfT('指定成员','Members')}</dt><dd>${users.join('')||'—'}</dd>
     </dl>
   </article>`;
 }
@@ -261,7 +305,7 @@ function rbacRoleListHTML(roles){
       </div>
       <button type="button" class="button primary" data-rbac-new>${lfT('新建角色','New role')}</button>
     </div>
-    <div class="rbac-card-list">${(roles||[]).map(rbacRoleCardHTML).join('')||`<p class="rbac-muted">${lfT('还没有角色。建第一个角色之前，没有人获得任何新访问。','No roles yet. Nobody gains any new access before the first role exists.')}</p>`}</div>
+    <div class="rbac-card-list">${(roles||[]).map(rbacRoleCardHTML).join('')||`<div class="rbac-empty">${RBAC_ICONS.shield}<b>${lfT('还没有角色','No roles yet')}</b><span>${lfT('建第一个角色之前，没有人获得任何新访问。点击右上角「新建角色」开始。','Nobody gains any new access before the first role exists. Start with “New role” in the corner.')}</span></div>`}</div>
   </section>`;
 }
 
@@ -283,10 +327,15 @@ function rbacRoleFormHTML(draft,departments){
         <label class="platform-field"><span>${lfT('说明（可选）','Description (optional)')}</span><input name="roleDescription" maxlength="255" value="${escapeHTML(draft.description||'')}"></label>
       </div>
       <fieldset class="rbac-fieldset"><legend>${lfT('权限','Permissions')}</legend>
-        ${RBAC_PERMISSIONS.map(p=>`<label class="platform-check"><input type="checkbox" name="rolePermissions" value="${p.id}"${granted.includes(p.id)?' checked':''}><span>${lfT(p.zh,p.en)}</span></label>`).join('')}
+        <div class="rbac-perm-grid">${RBAC_PERMISSIONS.map(p=>{
+          const hint={ 'platform.admin':lfT('等同现有平台管理员，含全部项目与平台设置','Same as the existing platform administrator: every project and platform setting'),
+            'project.write':lfT('建需求、发起运行、修改内容（含项目只读）','Create requirements, start runs, edit content (includes project read)'),
+            'project.read':lfT('查看项目、需求与运行记录','View the project, its requirements and runs') }[p.id];
+          return `<label class="rbac-perm-tile"><input type="checkbox" name="rolePermissions" value="${p.id}"${granted.includes(p.id)?' checked':''}><span class="rbac-perm-icon">${RBAC_PERMISSION_ICONS[p.id]||''}</span><span class="rbac-perm-text"><b>${lfT(p.zh,p.en)}</b><small>${hint}</small></span></label>`;
+        }).join('')}</div>
       </fieldset>
       <fieldset class="rbac-fieldset"><legend>${lfT('能看到哪些项目','Which projects can be seen')}</legend>
-        ${RBAC_SCOPES.map(s=>`<label class="rbac-check"><input type="radio" name="roleScope" value="${s.id}"${s.id===scope?' checked':''}><span>${rbacScopeLabel(s.id)}</span></label>`).join('')}
+        <div class="rbac-scope-row">${RBAC_SCOPES.map(s=>`<label class="rbac-scope-option"><input type="radio" name="roleScope" value="${s.id}"${s.id===scope?' checked':''}><span class="rbac-perm-text"><b>${rbacScopeLabel(s.id)}</b><small>${{all:lfT('不限制部门，所有挂载了部门的项目都可见','No department limit: every department-bound project is visible'),dept:lfT('项目挂在我所在部门或其上级部门时可见','Visible when the project sits in one of my departments or their parents'),dept_and_children:lfT('上面那些，再加挂在我下级部门的项目','The above, plus projects in my sub-departments')}[s.id]}</small></span></label>`).join('')}</div>
       </fieldset>
       <fieldset class="rbac-fieldset"><legend>${lfT('分配给部门（含下级部门）','Departments (sub-departments included)')}</legend>
         <div class="rbac-tree rbac-tree-picker">${rbacDepartmentTreeHTML(departments,draft.departmentIds||[],'roleDepartments')||`<span class="rbac-muted">${lfT('还没有同步过组织架构。','No organization has been synced yet.')}</span>`}</div>
@@ -302,7 +351,10 @@ function rbacRoleFormHTML(draft,departments){
 
 function rbacProjectRowHTML(project){
   const chips=(project.departments||[]).map(d=>`<span class="rbac-chip" title="${escapeHTML(d.path||d.name)}">${escapeHTML(d.name)}${d.active===false?` · ${lfT('已停用','inactive')}`:''}</span>`);
+  const color=/^#[0-9a-fA-F]{6}$/.test(project.color||'')?project.color:'';
+  const initial=((project.name||project.id||'?').trim().charAt(0)||'?').toUpperCase();
   return `<div class="rbac-project-row" data-rbac-project="${escapeHTML(project.id)}">
+    <span class="rbac-project-avatar"${color?` style="background:${escapeHTML(color)}26;border-color:${escapeHTML(color)}59;color:${escapeHTML(color)}"`:''}>${escapeHTML(initial)}</span>
     <span class="rbac-project-name"><b>${escapeHTML(project.name)}</b>${project.key?`<code>${escapeHTML(project.key)}</code>`:''}</span>
     <span class="rbac-project-visibility"><span class="hui-badge" data-size="sm" data-tone="${project.open?'accent':'muted'}">${project.open?lfT('全员可见','Visible to everyone'):`${Number(project.memberCount)||0} ${lfT('位成员','members')}`}</span></span>
     <span class="rbac-project-departments">${chips.join('')||`<span class="rbac-muted">${lfT('尚未挂载部门','No department yet')}</span>`}</span>
@@ -468,7 +520,7 @@ async function rbacRenderSection(shell){
 }
 
 function rbacRenderSource(body){
-  body.innerHTML=rbacSourceHTML(rbacUI.state.source||{});
+  body.innerHTML=rbacMetricsHTML(rbacUI.state)+rbacSourceHTML(rbacUI.state.source||{});
   const form=body.querySelector('[data-rbac-source-form]');
   const submit=form.querySelector('button[type="submit"]');
   form.onsubmit=async event=>{

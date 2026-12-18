@@ -38,9 +38,12 @@ type rbacRoleRequest struct {
 
 // rbacProjectView is a project with the departments it is attached to.
 type rbacProjectView struct {
-	ID          string               `json:"id"`
-	Key         string               `json:"key"`
-	Name        string               `json:"name"`
+	ID   string `json:"id"`
+	Key  string `json:"key"`
+	Name string `json:"name"`
+	// Color is the project's display color; the page tints the project
+	// avatar with it.
+	Color       string               `json:"color,omitempty"`
 	Open        bool                 `json:"open"`
 	MemberCount int                  `json:"memberCount"`
 	Departments []rbacDepartmentView `json:"departments"`
@@ -199,7 +202,7 @@ func (h *rbacHandlers) projects(c *gin.Context) {
 			continue
 		}
 		view := rbacProjectView{
-			ID: project.ID, Key: project.Key, Name: project.Name,
+			ID: project.ID, Key: project.Key, Name: project.Name, Color: project.Color,
 			// A project with neither an owner nor members is open to everyone.
 			Open:        project.OwnerID == 0 && len(project.Members) == 0,
 			MemberCount: len(project.Members),
