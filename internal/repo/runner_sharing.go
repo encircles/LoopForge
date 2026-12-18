@@ -29,11 +29,13 @@ func (r *RunnersRepo) writableRunnerProject(projectID string, userID int64) (dom
 		return domain.Project{}, false
 	}
 	project, err := r.projects.projectWithMembersInTx(r.DB, projectID)
-	return project, err == nil && writableRunnerProject(project, projectID, userID)
+	return project, err == nil && r.writableProject(project, projectID, userID)
 }
 
-func writableRunnerProject(project domain.Project, projectID string, userID int64) bool {
-	return project.ID == projectID && project.ArchivedAt == nil && project.HasWritableMember(userID)
+// writableProject reports whether userID may change the project's content:
+// as its owner, a non-viewer member, or a writer through organization RBAC.
+func (r *RunnersRepo) writableProject(project domain.Project, projectID string, userID int64) bool {
+	return project.ID == projectID && project.ArchivedAt == nil && r.rbac.ProjectWritable(userID, project)
 }
 
 // canAssignProjectRun checks current membership and sharing on the admission
@@ -46,11 +48,11 @@ func (r *RunnersRepo) canAssignProjectRun(tx *gorm.DB, ec domain.TelemetryContex
 	if err != nil {
 		return false, err
 	}
-	if !writableRunnerProject(project, ec.ProjectID, ec.ResponsibleUserID) {
+	if !r.writableProject(project, ec.ProjectID, ec.ResponsibleUserID) {
 		return false, nil
 	}
 	if runner != nil {
-		return runner.ID == ec.ExecutionRunnerID && runnerSharedByWritableOwner(*runner, project), nil
+		return runner.ID == ec.ExecutionRunnerID && r.sharedByWritableOwner(*runner, project), nil
 	}
 	if ec.ExecutionRunnerID == "" {
 		return true, nil
@@ -65,8 +67,10 @@ func (r *RunnersRepo) canAssignProjectRun(tx *gorm.DB, ec domain.TelemetryContex
 	return (row.OwnerUserID == nil || *row.OwnerUserID == 0) && row.Status == domain.RunnerStatusOnline, err
 }
 
-func runnerSharedByWritableOwner(runner domain.Runner, project domain.Project) bool {
-	return runner.SharedWithProject(project.ID) && project.HasWritableMember(runner.OwnerUserID)
+// sharedByWritableOwner reports whether a runner may serve the project: it is
+// shared with the project and its owner may change the project's content.
+func (r *RunnersRepo) sharedByWritableOwner(runner domain.Runner, project domain.Project) bool {
+	return runner.SharedWithProject(project.ID) && r.rbac.ProjectWritable(runner.OwnerUserID, project)
 }
 
 func (r *RunnersRepo) CanUseRunner(runner domain.Runner, projectID string, userID int64) bool {
@@ -74,7 +78,7 @@ func (r *RunnersRepo) CanUseRunner(runner domain.Runner, projectID string, userI
 		return userID > 0 && runner.OwnerUserID == userID
 	}
 	project, writable := r.writableRunnerProject(projectID, userID)
-	return writable && runnerSharedByWritableOwner(runner, project)
+	return writable && r.sharedByWritableOwner(runner, project)
 }
 
 // CanUseConversationRunner lets a machine owner use it for their own turns
@@ -82,7 +86,7 @@ func (r *RunnersRepo) CanUseRunner(runner domain.Runner, projectID string, userI
 func (r *RunnersRepo) CanUseConversationRunner(runner domain.Runner, projectID string, userID int64) bool {
 	project, writable := r.writableRunnerProject(projectID, userID)
 	owned := userID > 0 && runner.OwnerUserID == userID
-	shared := writable && runnerSharedByWritableOwner(runner, project)
+	shared := writable && r.sharedByWritableOwner(runner, project)
 	return canUseRunnerInConversation(projectID, owned, shared, writable)
 }
 
@@ -104,7 +108,7 @@ func (r *RunnersRepo) RunnersForUser(userID int64, projectID string) []RunnerPro
 	out := make([]RunnerProjectView, 0, len(items))
 	for _, runner := range items {
 		owned := userID > 0 && runner.OwnerUserID == userID
-		shared := writable && runnerSharedByWritableOwner(runner, project)
+		shared := writable && r.sharedByWritableOwner(runner, project)
 		if owned || shared {
 			out = append(out, RunnerProjectView{
 				Runner:               runner,
@@ -174,7 +178,7 @@ func (r *RunnersRepo) projectRunnerPreference(userID int64, projectID string) (d
 		return domain.Runner{}, pref.SelectionMode
 	}
 	runner, ok := r.Runner(pref.DefaultRunnerID)
-	if !ok || !runnerSharedByWritableOwner(runner, project) {
+	if !ok || !r.sharedByWritableOwner(runner, project) {
 		return domain.Runner{}, ""
 	}
 	return runner, ""
@@ -261,7 +265,7 @@ func (r *RunnersRepo) SetProjectRunnerPreference(userID int64, projectID, runner
 		if err != nil {
 			return err
 		}
-		if !runnerSharedByWritableOwner(runnerFromRow(row), project) {
+		if !r.sharedByWritableOwner(runnerFromRow(row), project) {
 			return ErrRunnerProjectDenied
 		}
 		return upsert(tx, "user_project_runner_prefs", values)

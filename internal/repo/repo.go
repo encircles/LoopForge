@@ -117,6 +117,9 @@ type UsersRepo struct {
 	// keyring seals Bot credentials; installed by SetCredentialKeyring.
 	keyringMu sync.RWMutex
 	keyring   *credcrypt.Keyring
+	// rbac receives the platform-admin question (IsPlatformAdmin) and the
+	// account-written notification (PutUser); wired in newStore.
+	rbac *RbacRepo
 }
 
 // TokensRepo owns API tokens.
@@ -149,6 +152,9 @@ type RunsRepo struct {
 type RunnersRepo struct {
 	*deps
 	projects *ProjectsRepo
+	// rbac answers whether a user may change project content through
+	// organization RBAC; wired in newStore.
+	rbac *RbacRepo
 }
 
 // DeliveryRepo owns MR delivery state and the delivery locking that follows.
@@ -202,18 +208,43 @@ type Store struct {
 	*NotificationsRepo
 	*BotInteractionsRepo
 	*EvolutionRepo
+	*RbacRepo
+}
+
+// RbacRepo owns organization RBAC: synced departments and members, external
+// identity bindings, roles, project-department bindings and the sync source.
+// It points at no other domain; callers pass user identity data as arguments.
+type RbacRepo struct {
+	*deps
+	keyringMu sync.RWMutex
+	keyring   *credcrypt.Keyring
+
+	// now is the clock of the in-memory snapshot cache; tests replace it.
+	now func() time.Time
+
+	// The snapshot cache is guarded by mu. loadedAt is when the cache was
+	// last read from the database, checkedAt when the revision was last
+	// compared; both live in rbac.go.
+	mu        sync.RWMutex
+	snapshot  domain.RBACState
+	loaded    bool
+	loadedAt  time.Time
+	checkedAt time.Time
 }
 
 // newStore wires the shared deps and every cross-domain pointer. Domains have
-// no cycles, so a single construction pass is enough.
+// no cycles, so a single construction pass is enough. RbacRepo is built
+// first: UsersRepo and RunnersRepo hold a pointer to it, and it holds a
+// pointer to neither of them.
 func newStore(db *gorm.DB) *Store {
 	d := &deps{DB: db}
 	s := &Store{deps: d}
+	s.RbacRepo = &RbacRepo{deps: d, now: time.Now}
 	s.ProjectsRepo = &ProjectsRepo{deps: d}
 	s.ProjectCredentialsRepo = &ProjectCredentialsRepo{deps: d, projects: s.ProjectsRepo}
 	s.BusinessDomainsRepo = &BusinessDomainsRepo{deps: d}
 	s.GitHTTPHostTrustRepo = &GitHTTPHostTrustRepo{deps: d}
-	s.UsersRepo = &UsersRepo{deps: d, gitHTTPHosts: s.GitHTTPHostTrustRepo}
+	s.UsersRepo = &UsersRepo{deps: d, gitHTTPHosts: s.GitHTTPHostTrustRepo, rbac: s.RbacRepo}
 	s.BotInteractionsRepo = &BotInteractionsRepo{deps: d}
 	s.TokensRepo = &TokensRepo{deps: d, users: s.UsersRepo}
 	s.AssistantRepo = &AssistantRepo{deps: d, users: s.UsersRepo}
@@ -223,7 +254,7 @@ func newStore(db *gorm.DB) *Store {
 	s.CatalogRepo = &CatalogRepo{deps: d, projects: s.ProjectsRepo, notifications: s.NotificationsRepo}
 	s.IssuesRepo = &IssuesRepo{deps: d, projects: s.ProjectsRepo, users: s.UsersRepo, tasks: s.TasksRepo}
 	s.NotificationsRepo.issues = s.IssuesRepo
-	s.RunnersRepo = &RunnersRepo{deps: d, projects: s.ProjectsRepo}
+	s.RunnersRepo = &RunnersRepo{deps: d, projects: s.ProjectsRepo, rbac: s.RbacRepo}
 	s.RunsRepo = &RunsRepo{deps: d, assistant: s.AssistantRepo, issues: s.IssuesRepo, catalog: s.CatalogRepo, runners: s.RunnersRepo, notifications: s.NotificationsRepo}
 	s.DeliveryRepo = &DeliveryRepo{deps: d, issues: s.IssuesRepo, tasks: s.TasksRepo, catalog: s.CatalogRepo, runs: s.RunsRepo}
 	s.InsightsRepo = &InsightsRepo{deps: d}

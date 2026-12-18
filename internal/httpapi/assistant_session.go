@@ -86,7 +86,7 @@ func (h *assistantHandlers) listSessions(c *gin.Context) {
 	if len(projects) > 0 {
 		platformAdmin := h.isPlatformAdmin(c.Request)
 		for id, project := range projects {
-			allowedProjects[id] = workbenchProjectAllowsUser(project, current.ID, platformAdmin)
+			allowedProjects[id] = workbenchProjectAllowsUser(project, current.ID, platformAdmin) || h.rbacProjectReadable(current.ID, project)
 		}
 	}
 	out := visibleAssistantConversations(append(append(items, shared...), projectChats...), current.ID, sharedIDs, runProjects, allowedProjects)

@@ -158,10 +158,10 @@ func (h *assistantHandlers) conversationExecutor(s *AgentToolSession, root strin
 				project, ok := h.repo.Project(s.ProjectID)
 				platformAdmin := h.repo.IsPlatformAdmin(s.User.LoginName)
 				if !ok || project.ID != s.ProjectID || run.ExecutionContext.ProjectID != s.ProjectID ||
-					!workbenchProjectAllowsUser(project, s.UserID, platformAdmin) {
+					!workbenchProjectAllowsUser(project, s.UserID, platformAdmin) && !h.repo.ProjectReadable(s.UserID, project) {
 					return "", fmt.Errorf("无权在该工作区使用项目凭据")
 				}
-				if use, _ := domain.ProjectCredentialAccess(project, s.UserID, platformAdmin); use {
+				if use, _ := domain.ProjectCredentialAccess(project, s.UserID, platformAdmin); use || h.repo.ProjectWritable(s.UserID, project) {
 					projectCredentialEnv, err = h.repo.ResolveAvailableProjectCredentialEnv(ctx, project.ID, s.projectCredentialIDs)
 					if err != nil {
 						return "", err

@@ -1,0 +1,76 @@
+/* 平台管理 → 组织与权限。颜色只用共享的 --hui-* 令牌，外层宽度由设置区容器决定。 */
+.rbac-shell{display:flex;flex-direction:column;gap:16px;min-width:0}
+.rbac-sections{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid var(--hui-border);border-radius:10px;background:var(--hui-soft);width:fit-content;max-width:100%}
+.rbac-section{appearance:none;border:0;background:transparent;color:var(--hui-secondary);font:inherit;font-size:13px;font-weight:600;line-height:1.4;padding:7px 14px;border-radius:7px;cursor:pointer;transition:background var(--hui-ease-flow,color var(--hui-ease-flow)}
+.rbac-section:hover{color:var(--hui-text);background:var(--hui-surface)}
+.rbac-section.is-active{color:var(--hui-text);background:var(--hui-surface);box-shadow:var(--hui-ind-shadow)}
+.rbac-section:focus-visible,.rbac-tree-row input:focus-visible,.rbac-shell .button:focus-visible{outline:2px solid var(--hui-focus-ring);outline-offset:2px}
+.rbac-section-body{display:flex;flex-direction:column;gap:16px;min-width:0}
+.rbac-section-body .platform-admin-head{flex-wrap:wrap;align-items:flex-start;gap:12px}
+.rbac-section-body .platform-admin-head .button.primary{flex:none}
+
+.rbac-muted{color:var(--hui-tertiary);font-size:12.5px;line-height:1.5}
+.rbac-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.rbac-shell .platform-field input,.rbac-shell .platform-field select{width:100%;box-sizing:border-box;font:inherit;font-size:13px;color:var(--hui-text);background:var(--hui-surface);border:1px solid var(--hui-border);border-radius:8px;padding:8px 10px;min-height:36px}
+.rbac-shell .platform-field input::placeholder{color:var(--hui-tertiary)}
+.rbac-shell .platform-field input:focus,.rbac-shell .platform-field select:focus{border-color:var(--hui-accent);outline:none;box-shadow:0 0 0 3px var(--hui-accent-soft)}
+
+.rbac-sync-status{display:inline-flex;flex-direction:column;align-items:flex-end;gap:4px;max-width:100%;text-align:right}
+.rbac-sync-status small{color:var(--hui-tertiary);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.rbac-sync-status small.bot-record-error{color:var(--hui-error)}
+
+.rbac-tree{display:flex;flex-direction:column;border:1px solid var(--hui-border-soft);border-radius:10px;overflow:hidden;background:var(--hui-surface)}
+.rbac-tree-picker{max-height:360px;overflow:auto}
+.rbac-tree-row{display:flex;align-items:center;gap:8px;min-height:34px;padding:6px 12px 6px 8px;border-bottom:1px solid var(--hui-border-soft);font-size:13px;color:var(--hui-text);cursor:default}
+.rbac-tree-row:last-child{border-bottom:0}
+.rbac-tree-picker .rbac-tree-row{cursor:pointer}
+.rbac-tree-picker .rbac-tree-row:hover{background:var(--hui-soft)}
+.rbac-tree-row input{flex:none;margin:0;width:15px;height:15px;accent-color:var(--hui-accent)}
+.rbac-tree-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.rbac-tree-row.is-inactive .rbac-tree-name{color:var(--hui-tertiary);text-decoration:line-through}
+.rbac-tree-row.is-inactive{background:var(--hui-soft)}
+.rbac-tree-row .rbac-muted{flex:none;font-size:12px;color:var(--hui-tertiary)}
+
+.rbac-unmatched{margin-top:18px;padding-top:16px;border-top:1px solid var(--hui-border)}
+.rbac-unmatched-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.rbac-unmatched-head h3{margin:0;font-size:14px;color:var(--hui-text)}
+.rbac-unmatched-list{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;border:1px solid var(--hui-border-soft);border-radius:10px;overflow:hidden}
+.rbac-unmatched-row{display:grid;grid-template-columns:minmax(96px,max-content) minmax(96px,max-content) minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid var(--hui-border-soft);background:var(--hui-surface);font-size:13px}
+.rbac-unmatched-row:last-child{border-bottom:0}
+.rbac-unmatched-name{color:var(--hui-text);font-weight:600;overflow-wrap:anywhere}
+.rbac-unmatched-row code{font-family:var(--hui-mono);font-size:12px;color:var(--hui-secondary);overflow-wrap:anywhere}
+.rbac-unmatched-row .button{justify-self:end}
+
+.rbac-card-list{display:flex;flex-direction:column;gap:10px}
+.rbac-card{border:1px solid var(--hui-border);border-radius:12px;padding:14px 16px;background:var(--hui-surface);display:flex;flex-direction:column;gap:10px}
+.rbac-card>p{margin:0;font-size:13px;color:var(--hui-secondary);line-height:1.5}
+.rbac-card-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.rbac-card-head b{font-size:14px;color:var(--hui-text);overflow-wrap:anywhere}
+.rbac-card-actions{margin-left:auto;display:flex;gap:8px;flex:none}
+.rbac-facts{display:grid;grid-template-columns:minmax(72px,max-content) minmax(0,1fr);gap:6px 14px;margin:0;font-size:12.5px}
+.rbac-facts dt{color:var(--hui-tertiary)}
+.rbac-facts dd{margin:0;color:var(--hui-text);display:flex;flex-wrap:wrap;gap:6px;line-height:1.6;overflow-wrap:anywhere}
+
+.rbac-chip{display:inline-flex;align-items:center;max-width:100%;padding:2px 9px;border-radius:999px;border:1px solid var(--hui-border);background:var(--hui-soft);color:var(--hui-text);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.rbac-fieldset{display:flex;flex-direction:column;gap:8px;margin:0;padding:12px 14px;border:1px solid var(--hui-border-soft);border-radius:10px;min-width:0}
+.rbac-fieldset legend{padding:0 6px;font-size:12.5px;font-weight:600;color:var(--hui-secondary)}
+.rbac-check{display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--hui-text);cursor:pointer;line-height:1.5}
+.rbac-check input{flex:none;margin:3px 0 0;accent-color:var(--hui-accent)}
+
+.rbac-project-list{display:flex;flex-direction:column;border:1px solid var(--hui-border-soft);border-radius:10px;overflow:hidden}
+.rbac-project-row{display:grid;grid-template-columns:minmax(140px,1.2fr) auto minmax(0,2fr) auto;align-items:center;gap:14px;padding:10px 14px;border-bottom:1px solid var(--hui-border-soft);background:var(--hui-surface)}
+.rbac-project-row:last-child{border-bottom:0}
+.rbac-project-name{display:flex;align-items:center;gap:8px;min-width:0;color:var(--hui-text);font-size:13px}
+.rbac-project-name b{overflow-wrap:anywhere}
+.rbac-project-name code{font-family:var(--hui-mono);font-size:11.5px;color:var(--hui-tertiary)}
+.rbac-project-departments{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.rbac-project-row .button{justify-self:end}
+
+@media (max-width:820px){
+  .rbac-unmatched-row,.rbac-project-row{grid-template-columns:minmax(0,1fr) auto}
+  .rbac-unmatched-row code,.rbac-unmatched-row .rbac-muted,.rbac-project-visibility,.rbac-project-departments{grid-column:1/-1}
+  .rbac-facts{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){
+  .rbac-section{transition:none}
+}

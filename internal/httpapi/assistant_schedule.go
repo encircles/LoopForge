@@ -383,14 +383,17 @@ func scheduleCredentialUser(r *repo.Store, user domain.User, projectID, engine s
 	return user, key.Models, true
 }
 
-// scheduleProjectWriter mirrors scheduleProjectAllowed for a stored user.
+// scheduleProjectWriter mirrors scheduleProjectAllowed for a stored user: an
+// administrator, a project member who may write, or a writer through
+// organization RBAC.
 func scheduleProjectWriter(r interface {
 	Project(string) (domain.Project, bool)
 	IsPlatformAdmin(string) bool
+	ProjectWritable(int64, domain.Project) bool
 }, projectID string, user domain.User) bool {
 	if r.IsPlatformAdmin(user.LoginName) {
 		return true
 	}
 	project, ok := r.Project(projectID)
-	return ok && project.HasWritableMember(user.ID)
+	return ok && r.ProjectWritable(user.ID, project)
 }

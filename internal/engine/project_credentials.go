@@ -22,6 +22,10 @@ func (e *Engine) ResolveRunProjectCredentialEnv(ctx context.Context, run domain.
 		return nil, fmt.Errorf("运行责任人无权使用项目凭据")
 	}
 	use, _ := domain.ProjectCredentialAccess(project, user.ID, e.repo.IsPlatformAdmin(user.LoginName))
+	// A writer through organization RBAC may use the credentials like a member.
+	if !use && e.repo.ProjectWritable(user.ID, project) {
+		use = true
+	}
 	if !use {
 		return nil, fmt.Errorf("运行责任人无权使用项目凭据")
 	}

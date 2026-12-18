@@ -59,13 +59,31 @@ func (d deps) speakerProjectWriter(projectID string, user domain.User, userID in
 
 func (d deps) projectMemberWrites(projectID string, userID int64) bool {
 	p, found := d.repo.Project(projectID)
-	return !found || (p.OwnerID == 0 && len(p.Members) == 0) || p.HasWritableMember(userID)
+	return !found || (p.OwnerID == 0 && len(p.Members) == 0) || p.HasWritableMember(userID) || d.rbacProjectWritable(userID, p)
+}
+
+// rbacProjectReadable and rbacProjectWritable report whether organization
+// RBAC lets userID read or change the content of project p. They only add to
+// the owner and member rules and answer false while RBAC is switched off.
+func (d deps) rbacProjectReadable(userID int64, p domain.Project) bool {
+	if d.repo == nil || userID <= 0 {
+		return false
+	}
+	return d.repo.ProjectAllowed(userID, domain.RBACPermProjectRead, p.ID)
+}
+
+func (d deps) rbacProjectWritable(userID int64, p domain.Project) bool {
+	if d.repo == nil || userID <= 0 {
+		return false
+	}
+	return d.repo.ProjectAllowed(userID, domain.RBACPermProjectWrite, p.ID)
 }
 
 // projectReadAllowed reports whether r may read project p and its data.
 // Platform admins, auth-disabled setups, service tokens without a user
-// identity, open projects (neither owner nor members), and project
-// owners/members (including viewers) are allowed.
+// identity, open projects (neither owner nor members), project
+// owners/members (including viewers), and users granted project.read through
+// organization RBAC are allowed.
 func (d deps) projectReadAllowed(r *http.Request, p domain.Project) bool {
 	if !authRequired() || d.isPlatformAdmin(r) {
 		return true
@@ -74,7 +92,7 @@ func (d deps) projectReadAllowed(r *http.Request, p domain.Project) bool {
 	if !ok {
 		return true
 	}
-	return (p.OwnerID == 0 && len(p.Members) == 0) || p.HasMember(user.ID)
+	return (p.OwnerID == 0 && len(p.Members) == 0) || p.HasMember(user.ID) || d.rbacProjectReadable(user.ID, p)
 }
 
 // visibleProjectIDSet returns the set of project IDs readable by r and whether
@@ -89,8 +107,9 @@ func (d deps) visibleProjectIDSet(r *http.Request) (map[string]bool, bool) {
 		return nil, false
 	}
 	allowed := map[string]bool{}
+	scope := d.repo.ProjectScope(user.ID, domain.RBACPermProjectRead)
 	for _, p := range d.repo.Projects() {
-		if (p.OwnerID == 0 && len(p.Members) == 0) || p.HasMember(user.ID) {
+		if (p.OwnerID == 0 && len(p.Members) == 0) || p.HasMember(user.ID) || scope.Allows(d.repo.ProjectDepartments(p.ID)) {
 			allowed[p.ID] = true
 		}
 	}
@@ -105,9 +124,10 @@ func (d deps) filterVisibleProjects(r *http.Request, projects []domain.Project) 
 	if !ok {
 		return projects
 	}
+	scope := d.repo.ProjectScope(user.ID, domain.RBACPermProjectRead)
 	out := make([]domain.Project, 0, len(projects))
 	for _, p := range projects {
-		if (p.OwnerID == 0 && len(p.Members) == 0) || p.HasMember(user.ID) {
+		if (p.OwnerID == 0 && len(p.Members) == 0) || p.HasMember(user.ID) || scope.Allows(d.repo.ProjectDepartments(p.ID)) {
 			out = append(out, p)
 		}
 	}
@@ -128,7 +148,7 @@ func (d deps) requireProjectReader(c *gin.Context, projectIDs ...string) bool {
 			continue
 		}
 		p, found := d.repo.Project(id)
-		if !found || (p.OwnerID == 0 && len(p.Members) == 0) || p.HasMember(user.ID) {
+		if !found || (p.OwnerID == 0 && len(p.Members) == 0) || p.HasMember(user.ID) || d.rbacProjectReadable(user.ID, p) {
 			continue
 		}
 		c.JSON(http.StatusForbidden, gin.H{"error": "只有项目成员、项目 Owner 或平台管理员可以查看该项目的内容"})

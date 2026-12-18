@@ -61,7 +61,8 @@ func autoMigrateIncremental(db *gorm.DB) error {
 
 func needsUTF8MB4Table(model any) bool {
 	switch model.(type) {
-	case domain.BotInteraction, botPendingDraftRow, botClarifySessionRow, issueImageRow, issueAttachmentRow, knowledgeConnectorRow, knowledgeConnectorUsageRow, knowledgeDocumentUsageRow, knowledgeUsageEventRow, runArtifactRow, runIssueAssetRow:
+	case domain.BotInteraction, botPendingDraftRow, botClarifySessionRow, issueImageRow, issueAttachmentRow, knowledgeConnectorRow, knowledgeConnectorUsageRow, knowledgeDocumentUsageRow, knowledgeUsageEventRow, runArtifactRow, runIssueAssetRow,
+		rbacDepartmentRow, rbacDepartmentMemberRow, rbacRoleRow, rbacExternalIdentityRow:
 		return true
 	}
 	return false

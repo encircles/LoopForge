@@ -32,12 +32,15 @@ type botCredentialPayload struct {
 }
 
 // SetCredentialKeyring installs the keyring used to seal and open Bot
-// credentials. A nil keyring keeps legacy plaintext readable but refuses new
-// secrets.
+// credentials, and hands it to RbacRepo for the sync source secret. A nil
+// keyring keeps legacy plaintext readable but refuses new secrets.
 func (r *UsersRepo) SetCredentialKeyring(k *credcrypt.Keyring) {
 	r.keyringMu.Lock()
 	defer r.keyringMu.Unlock()
 	r.keyring = k
+	if r.rbac != nil {
+		r.rbac.setCredentialKeyring(k)
+	}
 }
 
 func (r *UsersRepo) credentialKeyring() *credcrypt.Keyring {

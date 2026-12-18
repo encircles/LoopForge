@@ -29,6 +29,7 @@ import (
 	"agentflow/internal/notification"
 	"agentflow/internal/observability"
 	"agentflow/internal/preview"
+	"agentflow/internal/rbac"
 	"agentflow/internal/repo"
 	"agentflow/internal/runtime"
 	"agentflow/internal/schedule"
@@ -103,6 +104,7 @@ type Server struct {
 	botIdentities   *botIdentityHandlers
 	know            *knowledgeHandlers // knowledge.go / knowledge_proxy.go
 	evolution       *evolutionHandlers // evolution.go / evolution_jobs.go
+	rbac            *rbacHandlers      // rbac.go / rbac_org.go / rbac_roles.go（组织与权限）
 }
 
 func New(s *repo.Store, e *engine.Engine, syncSvc *tracker.Service, basicUser, basicPass string) *gin.Engine {
@@ -124,7 +126,7 @@ func (b *Background) gate() <-chan struct{} {
 // caller's shutdown context. The returned stop function cancels and joins them.
 // Cancelling ctx stops claiming; running work is only cancelled by Stop.
 func NewWithNotificationsAndBackground(ctx context.Context, s *repo.Store, e *engine.Engine, syncSvc *tracker.Service, basicUser, basicPass string, notifications *notification.Service, opts BackgroundOptions) (*gin.Engine, *Background) {
-	bg := &Background{recoveryGate: opts.RecoveryGate, sopDetectionContext: ctx}
+	bg := &Background{recoveryGate: opts.RecoveryGate, sopDetectionContext: ctx, lifetime: ctx}
 	router := newWithNotifications(s, e, syncSvc, basicUser, basicPass, notifications, bg, func(h *assistantHandlers, runs *runsHandlers) {
 		h.startSessionJanitor(ctx)
 		h.startAttachmentSweeper(ctx)
@@ -194,6 +196,7 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 		syncAPI:         &syncHandlers{deps: d},
 		know:            &knowledgeHandlers{deps: d, svc: knowledgeSvc, exec: knowledgeExec, legacy: knowledge.NewLegacyService(s, randomID), activity: &knowledgeActivityLog{}},
 		evolution:       newEvolutionHandlers(d),
+		rbac:            &rbacHandlers{deps: d, sync: rbac.NewSyncer(s)},
 	}
 	e.WorkspaceActive = func(run domain.Run) bool { return api.runs.terminals.HasRunScope(run.ID) }
 	e.ResolveGitCommitIdentity = func(ctx context.Context, _ int64, cred domain.GitHTTPCredentialSecret) (string, string) {
@@ -216,6 +219,9 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 	// deps 由所有领域共享，schedule 服务就绪后回填一次即全局可见。
 	d.schedule = sched
 	api.runners.startRunnerSweeper()
+	if bg != nil && bg.lifetime != nil {
+		api.rbac.startSyncLoop(bg.lifetime)
+	}
 	runAfterGate(bg.gate(), api.evolution.startReplayMonitor)
 	if bg != nil && bg.sopDetectionContext != nil {
 		go api.evolution.monitorSOPDetection(bg.sopDetectionContext, bg.gate())
@@ -314,6 +320,20 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 	g.POST("/api/platform/git-http-hosts", api.httpHostTrust.save)
 	g.DELETE("/api/platform/git-http-hosts/:host", api.httpHostTrust.remove)
 	g.GET("/api/git-http-hosts", api.httpHostTrust.choices)
+	// --- 组织与权限（平台管理员） ---
+	g.GET("/api/rbac/state", api.rbac.state)
+	g.PUT("/api/rbac/source", api.rbac.saveSource)
+	g.POST("/api/rbac/sync", api.rbac.syncNow)
+	g.GET("/api/rbac/org", api.rbac.org)
+	g.GET("/api/rbac/org/unmatched", api.rbac.unmatched)
+	g.POST("/api/rbac/org/identities", api.rbac.identities)
+	g.DELETE("/api/rbac/org/identities/:source/:externalUserId", api.rbac.identities)
+	g.GET("/api/rbac/roles", api.rbac.roles)
+	g.POST("/api/rbac/roles", api.rbac.roles)
+	g.PUT("/api/rbac/roles/:id", api.rbac.role)
+	g.DELETE("/api/rbac/roles/:id", api.rbac.role)
+	g.GET("/api/rbac/projects", api.rbac.projects)
+	g.PUT("/api/rbac/projects/:id/departments", api.rbac.projectDepartments)
 	// master(net/http) 的 /api/users/ 子树只接受 PUT /api/users/<id>/credentials
 	// 一种形态，其余任何方法/子路径都走 method(w) → 405 JSON。
 	g.Any("/api/users/:id/credentials", func(c *gin.Context) {

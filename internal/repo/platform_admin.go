@@ -64,14 +64,19 @@ func loginInFold(loginName string, names []string) bool {
 	return false
 }
 
-// IsPlatformAdmin reports whether loginName may edit generic templates.
+// IsPlatformAdmin reports whether loginName may act as a platform
+// administrator: the built-in and environment allowlists, the platform_role
+// column, or a role that grants platform.admin through organization RBAC.
 // Allowlists win so named owners work even if their user row is missing.
 func (r *UsersRepo) IsPlatformAdmin(loginName string) bool {
 	if IsAllowlistedPlatformAdmin(loginName) {
 		return true
 	}
 	user, ok := r.UserByLoginName(loginName)
-	return ok && domain.IsPlatformAdmin(user)
+	if !ok {
+		return false
+	}
+	return domain.IsPlatformAdmin(user) || r.rbac.HasPermission(user.ID, domain.RBACPermPlatformAdmin)
 }
 
 // SetUserPlatformRole writes the platform-wide role without touching credentials.

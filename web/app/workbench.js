@@ -1874,6 +1874,7 @@ const PLATFORM_TABS=[
   {id:'sharedKey',zh:'共享 CodeBuddy Key',en:'Shared CodeBuddy Key'},
   {id:'gitHostTrust',zh:'Git 主机信任',en:'Git Host Trust'},
   {id:'publicUrl',zh:'外部访问地址',en:'Public Address'},
+  {id:'rbac',zh:'组织与权限',en:'Organization & roles'},
 ];
 function platformTabsHTML(active){
   return `<div class="pa-tabs-wrap platform-tabs-wrap"><div class="pa-tabs platform-tabs" id="platformTabs" role="tablist" aria-label="平台管理分区">${PLATFORM_TABS.map(t=>{
@@ -2044,6 +2045,7 @@ function renderPlatformAdminPanel(){
     ${platformTabPanel('sharedKey',tab,platformSharedKeyHTML())}
     ${platformTabPanel('gitHostTrust',tab,platformSSHHostTrustHTML()+platformHTTPSHostTrustHTML()+platformHTTPHostTrustHTML())}
     ${platformTabPanel('publicUrl',tab,platformPublicURLHTML())}
+    ${platformTabPanel('rbac',tab,rbacPanelHTML())}
   `;
   bindPlatformTabs(host);
   loadPlatformAccounts(host);
@@ -2053,6 +2055,7 @@ function renderPlatformAdminPanel(){
   loadPlatformPublicURL(host);
   loadPlatformHTTPHosts(host);
   loadPlatformAdmins(host);
+  loadPlatformRbac(host);
 }
 
 // 平台管理 → 成员账号 / 平台共享 CodeBuddy Key.

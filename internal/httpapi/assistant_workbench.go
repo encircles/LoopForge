@@ -40,7 +40,8 @@ type workbenchAttachmentRecord struct {
 }
 
 // Open legacy projects retain the room membership policy. Private projects
-// require an explicit member or owner; a reference never grants access.
+// require an explicit member or owner, or project.read through organization
+// RBAC; a reference never grants access.
 func (h *assistantHandlers) workbenchProjectAllowed(c *gin.Context, projectID string, userID int64) bool {
 	if projectID == "" {
 		return true
@@ -49,7 +50,7 @@ func (h *assistantHandlers) workbenchProjectAllowed(c *gin.Context, projectID st
 	if !ok {
 		return false
 	}
-	return workbenchProjectAllowsUser(p, userID, h.isPlatformAdmin(c.Request))
+	return workbenchProjectAllowsUser(p, userID, h.isPlatformAdmin(c.Request)) || h.rbacProjectReadable(userID, p)
 }
 
 func workbenchProjectAllowsUser(p domain.Project, userID int64, platformAdmin bool) bool {

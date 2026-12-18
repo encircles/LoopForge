@@ -284,6 +284,25 @@ Chat Bots are configured per project on the Bot page. The deployment provides:
 
 The retention cleanup runs hourly in each process that runs the Bot workers and never touches records still waiting for someone (in progress, ready to send or delivery unknown). Native CLI logs of Bot turns live in the CLI home under `AGENTFLOW_ASSISTANT_SESSION_DIR`; with several API replicas that directory must be shared, otherwise a replica that did not run a turn records its log as missing. Channel setup, upgrade and rollback steps are in the [enterprise IM manual](im-channels.md) (Chinese).
 
+## Organization RBAC (DingTalk)
+
+Organization RBAC adds department-based access on top of the existing project roles. It is off by default and changes nothing until it is switched on.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `AGENTFLOW_RBAC_ENABLED` | `false` | Set `true` to let roles and departments take part in authorization. Requires `AGENTFLOW_AUTH_REQUIRED=true` and `AGENTFLOW_CREDENTIAL_KEYS`. |
+| `AGENTFLOW_RBAC_DINGTALK_API_BASE` | `https://oapi.dingtalk.com` | Contact API base. Override it only to reach DingTalk through a corporate proxy. |
+| `AGENTFLOW_RBAC_DINGTALK_TOKEN_URL` | `https://api.dingtalk.com/v1.0/oauth2/accessToken` | Access-token endpoint. Override it for the same reason. |
+
+Turning it on never removes access: the existing owner, member and open-project rules keep applying, and RBAC only adds to them.
+
+1. Create an enterprise internal app in the DingTalk developer console. Grant it read access to departments and department members, and set its contact scope to the departments to sync. The sync only reads each person's `userid` and name.
+2. Set `AGENTFLOW_RBAC_ENABLED=true` and restart. Run `migrations/057_rbac.sql` on a Compose installation that applies schema scripts manually.
+3. As a platform administrator open **Platform → Organization & roles → Sync** (平台管理 → 组织与权限 → 同步设置). Enter the AppKey and AppSecret and start a sync.
+4. Bind platform accounts for the unmatched people under **Organization** (组织架构), attach projects to departments under **Projects** (项目范围), then create roles under **Roles** (角色). Nobody gains access before the first role exists.
+
+See `docs/proposals/org-rbac.md` for the permission model. A role that grants platform administration is equivalent to the existing platform administrator.
+
 ## Accounts
 
 On a password-only installation, the first browser account becomes the platform administrator when there is no existing password account or configured administrator. Regular users can sign up while `AGENTFLOW_ALLOW_SIGNUP` is `true` (the default). Registered users can create requirements and run LOOPs on your workers, so set `AGENTFLOW_ALLOW_SIGNUP=false` for any installation reachable from untrusted networks and provision accounts explicitly.

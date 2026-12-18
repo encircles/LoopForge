@@ -73,12 +73,15 @@ func (t *inflightTracker) Wait(ctx context.Context) error {
 // handover: StopClaiming → WaitInflight → Stop.
 type Background struct {
 	sopDetectionContext context.Context
-	recoveryGate        <-chan struct{}
-	scheduler           *schedule.Service
-	runnerControls      *runnerControlHub
-	handedOver          atomic.Bool
-	stopOnce            sync.Once
-	claimOnce           sync.Once
+	// lifetime ends when the process shuts down; loops that only read, such
+	// as the organization sync, follow it.
+	lifetime       context.Context
+	recoveryGate   <-chan struct{}
+	scheduler      *schedule.Service
+	runnerControls *runnerControlHub
+	handedOver     atomic.Bool
+	stopOnce       sync.Once
+	claimOnce      sync.Once
 }
 
 // BackgroundOptions tunes startup of a process that may be replacing another.

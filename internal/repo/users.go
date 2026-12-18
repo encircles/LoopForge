@@ -140,6 +140,24 @@ func (r *UsersRepo) Users() []domain.User {
 	return out
 }
 
+// UserIdentityRefs lists the login and staff identifiers of every account.
+// Organization RBAC uses them to match accounts against a synced directory.
+func (r *UsersRepo) UserIdentityRefs() []domain.UserIdentityRef {
+	var rows []struct {
+		ID        int64
+		StaffID   int
+		LoginName string
+	}
+	if err := r.DB.Raw("SELECT id, staff_id, login_name FROM users ORDER BY id").Scan(&rows).Error; err != nil {
+		return nil
+	}
+	out := make([]domain.UserIdentityRef, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, domain.UserIdentityRef{UserID: row.ID, LoginName: row.LoginName, StaffID: row.StaffID})
+	}
+	return out
+}
+
 func (r *UsersRepo) User(id int64) (domain.User, bool) {
 	if id <= 0 {
 		return domain.User{}, false
@@ -202,6 +220,9 @@ func (r *UsersRepo) PutUser(v domain.User) error {
 	if err != nil {
 		return err
 	}
+	// A new account may close the gap to a synced department; link it now so
+	// its access does not wait for the next organization sync.
+	r.rbac.UserLinked(domain.UserIdentityRef{UserID: saved.ID, LoginName: saved.LoginName, StaffID: saved.StaffID})
 	if !ok && userHasConfig(saved) {
 		if err := r.writeUserConfig(saved); err != nil {
 			return err
