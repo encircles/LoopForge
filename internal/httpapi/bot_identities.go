@@ -109,7 +109,7 @@ func (h *botIdentityHandlers) bindingMeta(token string, user domain.User) (gin.H
 		return nil, errors.New("该机器人已停用或删除，绑定链接失效")
 	}
 	project, ok := h.repo.Project(bot.ProjectID)
-	if !ok || !botProjectMember(project, user, h.repo.IsPlatformAdmin(user.LoginName)) {
+	if !ok || (!botProjectMember(project, user, h.repo.IsPlatformAdmin(user.LoginName)) && !h.repo.ProjectWritable(user.ID, project)) {
 		return nil, errors.New("当前平台账号没有该机器人所属项目的执行权限")
 	}
 	meta["botName"], meta["projectName"] = bot.Name, project.Name

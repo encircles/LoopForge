@@ -30,7 +30,8 @@ func ProjectVisible(store *repo.Store, projectID string, userID int64) bool {
 			return true
 		}
 	}
-	return false
+	// Organization RBAC adds to the member rules.
+	return store.ProjectReadable(userID, project)
 }
 
 func (s *Service) CheckWeComOriginTarget(bot domain.NotificationBot, delivery domain.NotificationDelivery) error {

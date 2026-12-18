@@ -145,6 +145,10 @@ func (s *Service) chatMember(lang locale.Language, bot domain.NotificationBot, s
 			return user, ""
 		}
 	}
+	// A writer through organization RBAC may act on the project's cards too.
+	if s.Store.ProjectWritable(user.ID, project) {
+		return user, ""
+	}
 	return user, lang.Text("你的平台账号没有该项目的执行权限", "Your platform account lacks execution permission for this project.")
 }
 

@@ -34,7 +34,11 @@ func (h *scheduleHandlers) scheduleProjectAllowed(r *http.Request, id string, wr
 			return true
 		}
 	}
-	return false
+	// Organization RBAC adds to the member rules, write or read.
+	if write {
+		return h.repo.ProjectWritable(user.ID, project)
+	}
+	return h.repo.ProjectReadable(user.ID, project)
 }
 func (h *scheduleHandlers) requireScheduleProject(c *gin.Context, id string, write bool) bool {
 	if h.scheduleProjectAllowed(c.Request, id, write) {

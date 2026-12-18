@@ -46,6 +46,10 @@ func (h *assistantHandlers) botExecutionUser(bot domain.NotificationBot, senderI
 			return user, nil
 		}
 	}
+	// A writer through organization RBAC may talk about the project too.
+	if h.repo.ProjectWritable(user.ID, project) {
+		return user, nil
+	}
 	return user, errors.New("你的平台账号没有该项目的执行权限")
 }
 

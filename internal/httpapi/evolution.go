@@ -128,6 +128,9 @@ func (h *evolutionHandlers) requireProjectReader(c *gin.Context, projectID strin
 			return true
 		}
 	}
+	if h.rbacProjectReadable(user.ID, p) {
+		return true
+	}
 	c.JSON(http.StatusForbidden, gin.H{"error": "只有项目成员可以查看该项目的RSI工作台"})
 	return false
 }
